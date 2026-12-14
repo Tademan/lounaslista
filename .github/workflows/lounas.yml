@@ -2,23 +2,24 @@ name: Päivitä Lounaslista
 
 on:
   schedule:
-    - cron: '0 * * * 1-5'
+    # Vältetään tasatuntien ruuhkapiikit (ajetaan 17 min yli)
+    # Huom: GitHub Actions käyttää aina UTC-aikaa!
+    - cron: '17 5-11 * * 1-5' # Esim. klo 07:17–13:17 talviaikaa (08:17–14:17 kesäaikaa)
   workflow_dispatch:
 
-# Estää rinnakkaiset ajot, jotta kaksi runneria ei puske yhtä aikaa
 concurrency:
   group: lounas-update
   cancel-in-progress: false
 
 permissions:
-  contents: write # Varmistaa, että GitHub Actions saa tallentaa lounas.html-tiedoston
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      TZ: 'Europe/Helsinki' # Pakotetaan Suomen aika
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true # Piilottaa harmittoman Node.js-varoituksen
+      TZ: 'Europe/Helsinki'
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
       - name: Hae koodi
@@ -30,14 +31,11 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Asenna suomen kieli (Factorya ja PORia varten)
+      - name: Asenna suomen kieli
         run: sudo apt-get update && sudo apt-get install -y language-pack-fi
 
       - name: Asenna riippuvuudet
         run: pip install -r requirements.txt
-
-      - name: Hae uusimmat muutokset ennen skriptin ajoa
-        run: git pull --rebase origin main
 
       - name: Aja skripti
         env:
